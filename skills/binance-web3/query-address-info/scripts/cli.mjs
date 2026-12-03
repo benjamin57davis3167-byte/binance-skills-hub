@@ -5,6 +5,8 @@
 // Commands:
 //   positions  GET  wallet active-position list (token balances + 24h price change)
 //
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // ---- inline HTTP helper (self-contained, zero dependency) ----
 const TIMEOUT_MS = 10_000;
@@ -102,7 +104,13 @@ const COMMANDS = {
 export { COMMANDS, call, qs, UA, TIMEOUT_MS, validateAddress, validateChainId, SUPPORTED_CHAINS };
 
 // ---- CLI dispatch (only runs when executed directly, not when imported) ----
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare real paths so this also works on Windows (file:///C:/... vs C:\...) and through
+// symlinked skill directories (e.g. ~/.claude/skills/<name>).
+const isMain = (() => {
+  try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); }
+  catch { return false; }
+})();
+if (isMain) {
   const [cmd, paramsStr] = process.argv.slice(2);
 
   if (!cmd || cmd === '--help' || cmd === '-h') {
